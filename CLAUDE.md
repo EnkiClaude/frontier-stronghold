@@ -18,7 +18,8 @@ Read `PROJECT_PLAN.md` (design), `TODO.md` (current work), `DEVELOPMENT_LOG.md`
   headless Chromium using iPhone emulation.
 - Frame-time profiling of the views: `godot --headless --path . -s tools/profile_frame.gd [-- zoom]`.
 - Style UI through `UiTheme` (scripts/ui/ui_theme.gd); don't hardcode colours in HUD code.
-- Check visuals with `tools/screenshot.gd` (scenarios: start, battle, supply, enemy).
+- Check visuals with `tools/screenshot.gd` (scenarios: start, battle, supply, enemy, menu, continue, loaded).
+- New simulation state must also be saved: add it to `SaveGame` (ADR-010); `test_save_game` checks the round trip.
   Pass `--no-art` to check the fallback colours.
 
 ## Asset Licensing Policy & Art Integration (CC0 only)

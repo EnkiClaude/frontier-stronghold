@@ -5,6 +5,17 @@ goes up for each development phase and PATCH for fixes and playtest feedback.
 The version is set in `project.godot` (`application/config/version`), and it
 appears in the window title, the HUD and every exported file name.
 
+## v0.3.5 — 2026-12-14 (save and load)
+Design: `docs/decisions/ADR-010-save-format.md`.
+- **The game now saves itself.** It saves every minute of play and whenever you leave:
+  closing the window, switching apps or browser tabs, or backgrounding the game on a phone.
+  On the web version the save is kept in the browser's storage, so reloading the page keeps your base.
+- **Continue screen:** when a save exists, the game starts with *Continue* (time played, kills, when it was saved) or *New game*.
+- **Menu:** *Save game* and *Load last save* buttons, and the time of the last save. *Restart* is now *New game*.
+- Saves include everything running in the base: buildings under construction,
+  machine contents, items on belts, enemies, waves, supply drones, the camera and the game speed.
+- When the Core falls, the save is deleted (there's no continuing a lost game).
+
 ## v0.3.4 — 2026-11-04 (performance and UI overhaul)
 Design: `docs/decisions/ADR-009-render-caching-and-ui-theme.md`.
 - **Much faster drawing in big bases.** On a late-game test base (2,500 structures, 7,000 belt items, 2,000 enemies), the views went from about 25 ms to about 3 ms per frame.

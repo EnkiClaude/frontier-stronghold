@@ -37,3 +37,12 @@ func next_float_range(from: float, to: float) -> float:
 ## Integer in [from, to] (inclusive).
 func next_int_range(from: int, to: int) -> int:
 	return _rng.randi_range(from, to)
+
+
+## Full generator state (for save games, ADR-010).
+func get_state() -> int:
+	return _rng.state
+
+
+func set_state(s: int) -> void:
+	_rng.state = s

@@ -12,6 +12,10 @@ extends CanvasLayer
 
 signal restart_requested
 signal quit_requested
+## Save/load (ADR-010): Main owns the files.
+signal save_requested
+signal load_requested
+signal continue_requested
 ## Main owns the clock speed index.
 signal pause_toggled
 signal speed_cycled
@@ -94,6 +98,10 @@ var _game_over_label: Label
 var _menu: PanelContainer
 var _menu_backdrop: ColorRect
 var _paused_before_menu := false
+var _save_note: Label
+var _load_btn: Button
+var _continue: PanelContainer
+var _continue_label: Label
 
 ## produced-item snapshots, one per game second, for per-minute rates.
 var _history: Array[PackedInt32Array] = []
@@ -1083,6 +1091,7 @@ func _build_overlays(root: Control) -> void:
 	_game_over.add_child(go_box)
 	_game_over.visible = false
 	root.add_child(_game_over)
+	_build_continue(root)
 
 
 ## Fills the dock with cards for the buildings of the controller's current tab.
@@ -1220,12 +1229,85 @@ func apply_ui_scale() -> void:
 		_portrait_note.visible = vp.y > vp.x
 
 
+## Updates the menu's save line; [param can_load] enables "Load last save".
+func set_save_info(text: String, can_load: bool) -> void:
+	_save_note.text = text
+	_load_btn.disabled = not can_load
+
+
+## Start screen when a save exists: Continue or New game. The game stays
+## paused until the player picks one.
+func show_continue(summary: String) -> void:
+	_continue_label.text = summary
+	_continue.visible = true
+	_menu_backdrop.visible = true
+	clock.paused = true
+
+
+func is_continue_open() -> bool:
+	return _continue != null and _continue.visible
+
+
+func _build_continue(root: Control) -> void:
+	_continue = PanelContainer.new()
+	_continue.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.BG_SOLID, 16, Color(ACCENT, 0.5), 28.0, true))
+	_continue.set_anchors_preset(Control.PRESET_CENTER)
+	_continue.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_continue.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	box.custom_minimum_size = Vector2(360, 0)
+	var title := _label(28)
+	title.text = "FRONTIER STRONGHOLD"
+	title.add_theme_color_override("font_color", Color.WHITE)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	_continue_label = _label(15)
+	_continue_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	_continue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_continue_label)
+	var cont := _accent_button("Continue")
+	cont.custom_minimum_size = Vector2(220, 46)
+	cont.add_theme_font_size_override("font_size", 17)
+	cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cont.pressed.connect(func() -> void: continue_requested.emit())
+	box.add_child(cont)
+	var fresh := _menu_button("New game")
+	fresh.custom_minimum_size = Vector2(220, 40)
+	fresh.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	fresh.pressed.connect(func() -> void:
+		_continue.visible = false
+		_menu_backdrop.visible = false
+		clock.paused = false)
+	box.add_child(fresh)
+	var note := _label(12)
+	note.text = "Starting a new game replaces the saved one after a minute of play."
+	note.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(note)
+	_continue.add_child(box)
+	_continue.visible = false
+	root.add_child(_continue)
+
+
+static func _menu_button(text: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size.y = 36
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return b
+
+
 func is_menu_open() -> bool:
-	return _menu != null and _menu.visible
+	return (_menu != null and _menu.visible) or is_continue_open()
 
 
 ## Opens/closes the game menu; the game is paused while it is open.
 func toggle_menu() -> void:
+	if is_continue_open():
+		return
 	if not _menu.visible:
 		_paused_before_menu = clock.paused
 		clock.paused = true
@@ -1270,9 +1352,23 @@ func _build_menu(root: Control) -> void:
 	resume.custom_minimum_size.y = 40
 	resume.pressed.connect(toggle_menu)
 	box.add_child(resume)
+	var saves := HBoxContainer.new()
+	saves.add_theme_constant_override("separation", 6)
+	var save_btn := _menu_button("Save game")
+	save_btn.pressed.connect(func() -> void: save_requested.emit())
+	saves.add_child(save_btn)
+	_load_btn = _menu_button("Load last save")
+	_load_btn.pressed.connect(func() -> void: load_requested.emit())
+	saves.add_child(_load_btn)
+	box.add_child(saves)
+	_save_note = _label(12)
+	_save_note.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+	_save_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_note.text = "The game also saves itself every minute."
+	box.add_child(_save_note)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 6)
-	for spec in [["Restart", func() -> void: restart_requested.emit()],
+	for spec in [["New game", func() -> void: restart_requested.emit()],
 			["Credits", func() -> void:
 				_credits.visible = true
 				_credits.move_to_front()],

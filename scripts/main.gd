@@ -6,6 +6,13 @@ extends Node2D
 
 const WORLDGEN_CONFIG := "res://data/world/default_worldgen.tres"
 const SPEEDS: Array[float] = [1.0, 2.0, 3.0]
+## Game seconds between autosaves (ADR-010).
+const AUTOSAVE_INTERVAL := 60.0
+
+## Save data to start the next scene load from ({} = new game).
+static var _pending_load: Dictionary = {}
+## False until the first scene of this run; the Continue screen shows once.
+static var _booted := false
 
 ## World seed; 0 picks a random seed each run.
 @export var world_seed: int = 0
@@ -27,6 +34,11 @@ var seed_used: int
 var _speed_index := 0
 var _tick_usec_avg := 0.0
 var _worldgen_ms := 0.0
+## Game time of the next autosave; INF while saving is off (Continue screen, game over).
+var _next_autosave := INF
+var _last_save_unix := 0
+## Browser page-hide listeners (web only); kept so they aren't freed.
+var _web_callbacks: Array = []
 
 
 ## Game version from project settings (application/config/version).
@@ -42,13 +54,22 @@ func _ready() -> void:
 	for err in registry.errors:
 		push_error("Data: " + err)
 
-	seed_used = world_seed if world_seed != 0 else int(Time.get_unix_time_from_system()) % 1000000
-	var cfg := load(WORLDGEN_CONFIG) as WorldGenConfig
+	var save := _pending_load
+	_pending_load = {}
 	var t0 := Time.get_ticks_usec()
-	var grid := WorldGenerator.generate(cfg, registry, seed_used)
-	sim = GameSim.new(registry, grid, seed_used)
+	if not save.is_empty():
+		sim = SaveGame.from_dict(save, registry)
+		seed_used = int(save.get("seed", 0))
+		_last_save_unix = int(save.get("saved_at", 0))
+	if sim == null:
+		save = {}
+		seed_used = world_seed if world_seed != 0 else int(Time.get_unix_time_from_system()) % 1000000
+		var cfg := load(WORLDGEN_CONFIG) as WorldGenConfig
+		sim = GameSim.new(registry, WorldGenerator.generate(cfg, registry, seed_used), seed_used)
+	var grid := sim.grid
 	_worldgen_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	clock = SimClock.new(registry.rules.tick_rate)
+	clock.tick_count = sim.tick_count
 
 	terrain_view = TerrainRenderer.new()
 	terrain_view.name = "Terrain"
@@ -102,6 +123,11 @@ func _ready() -> void:
 	if not GameSettings.touch_ui():
 		# Desktop: no empty space left of the map at the start.
 		camera.position.x = maxf(camera.position.x, camera.view_half_size().x - camera.edge_margin)
+	var view: Dictionary = save.get("view", {})
+	if view.has("camera"):
+		camera.zoom = Vector2.ONE * float(view.get("zoom", 0.75))
+		camera.position = Vector2(float(view["camera"][0]), float(view["camera"][1]))
+		camera.clamp_to_world()
 	camera.middle_clicked.connect(controller.pipette)
 	camera.multi_touch_started.connect(controller.abort_gesture)
 	camera.one_finger_pan = func() -> bool: return controller.mode == BuildController.Mode.SELECT
@@ -109,7 +135,17 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(sim, clock, controller, camera)
-	hud.restart_requested.connect(func() -> void: get_tree().reload_current_scene())
+	hud.restart_requested.connect(func() -> void: _restart({}))
+	hud.save_requested.connect(func() -> void:
+		var err := save_game()
+		hud.show_message("Game saved" if err == OK else "Could not save (error %d)" % err))
+	hud.load_requested.connect(func() -> void:
+		var d := SaveGame.read()
+		if d.is_empty():
+			hud.show_message("No saved game found")
+		else:
+			_restart(d))
+	hud.continue_requested.connect(func() -> void: _restart(SaveGame.read()))
 	hud.quit_requested.connect(func() -> void: get_tree().quit())
 	hud.pause_toggled.connect(func() -> void:
 		clock.paused = not clock.paused
@@ -129,10 +165,117 @@ func _ready() -> void:
 
 	Events.world_generated.emit(grid.width, grid.height)
 
+	if not save.is_empty():
+		_set_speed_index(int(view.get("speed", 0)))
+		hud.show_message("Welcome back - game loaded")
+	elif not _booted and SaveGame.exists():
+		var d := SaveGame.read()
+		if not d.is_empty():
+			hud.show_continue(_save_summary(d))
+	_booted = true
+	_listen_for_page_hide()
+	if not hud.is_continue_open():
+		_next_autosave = sim.time + AUTOSAVE_INTERVAL
+	_update_save_info()
+
 
 func _process(delta: float) -> void:
 	if not sim.game_over:
 		clock.advance(delta, _sim_tick)
+		if sim.game_over:
+			# A lost game can't be continued.
+			_next_autosave = INF
+			SaveGame.delete()
+			_update_save_info()
+	if is_inf(_next_autosave) and not hud.is_continue_open() and not sim.game_over:
+		_next_autosave = sim.time + AUTOSAVE_INTERVAL  # Player chose "New game".
+	if sim.time >= _next_autosave:
+		save_game()
+
+
+func _notification(what: int) -> void:
+	# Leaving the app (closing, switching tabs on the web, backgrounding on phones).
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT \
+			or what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if sim != null and not is_inf(_next_autosave):
+			save_game()
+
+
+## Web: phones may discard a hidden tab without any engine notification, so
+## save when the page becomes hidden (tab switch, app switch, lock screen).
+func _listen_for_page_hide() -> void:
+	if not OS.has_feature("web"):
+		return
+	var on_hide := JavaScriptBridge.create_callback(func(_args: Array) -> void:
+		var hidden: Variant = JavaScriptBridge.eval("document.visibilityState === 'hidden'", true)
+		if hidden and sim != null and not is_inf(_next_autosave):
+			save_game())
+	_web_callbacks.append(on_hide)
+	var document := JavaScriptBridge.get_interface("document")
+	var window := JavaScriptBridge.get_interface("window")
+	document.addEventListener("visibilitychange", on_hide)
+	window.addEventListener("pagehide", on_hide)
+
+
+func _exit_tree() -> void:
+	if not _web_callbacks.is_empty():
+		var document := JavaScriptBridge.get_interface("document")
+		var window := JavaScriptBridge.get_interface("window")
+		document.removeEventListener("visibilitychange", _web_callbacks[0])
+		window.removeEventListener("pagehide", _web_callbacks[0])
+
+
+## Writes the autosave. Returns OK or the file error.
+func save_game() -> Error:
+	if sim == null or sim.game_over:
+		return ERR_UNAVAILABLE
+	var view := {"camera": [camera.position.x, camera.position.y], "zoom": camera.zoom.x, "speed": _speed_index}
+	var err := SaveGame.write(SaveGame.to_dict(sim, seed_used, view))
+	_next_autosave = sim.time + AUTOSAVE_INTERVAL
+	if err == OK:
+		_last_save_unix = int(Time.get_unix_time_from_system())
+	else:
+		push_warning("Autosave failed: %d" % err)
+	_update_save_info()
+	return err
+
+
+## Reloads the scene, starting from [param save] ({} = new world).
+func _restart(save: Dictionary) -> void:
+	_pending_load = save
+	_next_autosave = INF
+	get_tree().reload_current_scene()
+
+
+func _update_save_info() -> void:
+	var exists := SaveGame.exists()
+	var text := "The game also saves itself every minute."
+	if exists and _last_save_unix > 0:
+		var t := Time.get_datetime_dict_from_unix_time(_last_save_unix + _utc_offset())
+		text = "Last saved at %02d:%02d. The game also saves itself every minute." % [t.hour, t.minute]
+	hud.set_save_info(text, exists)
+
+
+static func _utc_offset() -> int:
+	return int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+
+
+## One-line description of a save for the Continue screen.
+static func _save_summary(d: Dictionary) -> String:
+	var s: Dictionary = d.get("sim", {})
+	var secs := int(float(s.get("time", 0.0)))
+	var ago := maxi(0, int(Time.get_unix_time_from_system()) - int(d.get("saved_at", 0)))
+	var ago_text := "just now"
+	if ago >= 86400:
+		ago_text = "%d days ago" % (ago / 86400)
+	elif ago >= 3600:
+		ago_text = "%d h ago" % (ago / 3600)
+	elif ago >= 60:
+		ago_text = "%d min ago" % (ago / 60)
+	var line := "Saved game: %d:%02d played  ·  %d kills  ·  saved %s" % [secs / 60, secs % 60, int(s.get("kills", 0)), ago_text]
+	if str(d.get("game_version", "")) != version():
+		line += "\n(made with v%s)" % d.get("game_version", "?")
+	return line
 
 
 func _sim_tick(tick: int) -> void:

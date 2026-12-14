@@ -10,9 +10,23 @@ func _initialize() -> void:
 	var scenario := args[1] if args.size() > 1 else "start"
 	var zoom := float(args[2]) if args.size() > 2 else -1.0
 	var seconds := float(args[3]) if args.size() > 3 else 150.0
+	var main_script: GDScript = load("res://scripts/main.gd")
+	if scenario == "continue" or scenario == "loaded":
+		# A saved mid-game base, then the start screen offers to continue it.
+		var reg := DataRegistry.load_default()
+		var cfg := load("res://data/world/default_worldgen.tres") as WorldGenConfig
+		var base := GameSim.new(reg, WorldGenerator.generate(cfg, reg, 4242), 4242)
+		base.credits = 100000
+		MazeScenario.build_serpentine(base, 9, 4, 5)
+		MazeScenario.run(base, seconds)
+		var cpos := (base.core.center() + Vector2(30, 0)) * WorldGrid.TILE_PX
+		SaveGame.write(SaveGame.to_dict(base, 4242, {"camera": [cpos.x, cpos.y], "zoom": 0.6, "speed": 1}))
+	else:
+		main_script.set("_booted", true)  # No Continue screen in the other scenarios.
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	main.set("world_seed", 4242)
 	root.add_child(main)
+	current_scene = main
 	await process_frame
 	var sim: GameSim = main.get("sim")
 	var cam: CameraController = main.get("camera")
@@ -52,6 +66,13 @@ func _initialize() -> void:
 		towers[0].ammo = 0
 		towers[1].ammo = 8
 		cam.position = Vector2(34, 69) * WorldGrid.TILE_PX
+	if scenario == "loaded":
+		(main.get("hud") as Hud).continue_requested.emit()
+		for i in 3:
+			await process_frame
+		main = current_scene
+		sim = main.get("sim")
+		cam = main.get("camera")
 	if scenario == "scale":
 		GameSettings.get_instance().set_option("ui_scale", 1.5)
 	if scenario == "menu":

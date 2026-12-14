@@ -46,7 +46,7 @@
 - [ ] ADR-006: storage, material construction costs, power, save format
 - [ ] Copper/coal/stone uses; walls cost stone; storage chests
 - [ ] Power network with brown-out
-- [ ] Versioned save/load
+- [x] Versioned save/load (v0.3.5, ADR-010: autosave, Continue screen)
 - [ ] Two-lane belts? (decide after the playtest)
 
 ## Later / ideas

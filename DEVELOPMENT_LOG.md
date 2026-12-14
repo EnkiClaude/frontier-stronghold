@@ -442,3 +442,32 @@ The sim was already fine (benchmarks unchanged: 3.8 ms median tick with 2,000 en
 The phone layout keeps its v0.3.3 structure with the new style. Checked in xvfb screenshots (start, battle, supply, menu, 330 s run through waves) and in iPhone-emulated Chromium.
 
 Tests: 145 pass (new: `test_render_cache`).
+
+## 2026-12-14 — v0.3.5: save and load
+
+Next priority after the v0.3.4 playtest: bases worth keeping were lost on every quit, and on phones Safari can drop a background tab at any time.
+
+**Design (ADR-010):**
+- An explicit, versioned JSON snapshot (`SaveGame.to_dict` / `from_dict`), zstd-compressed, in one autosave slot.
+- Everything is stored by id. Derived state is rebuilt through `GameSim._activate`, so loading uses the same code as normal play.
+- RNG states are stored as strings: they're 64-bit, and JSON numbers would round them.
+
+**Game flow:**
+- Autosave every 60 s of game time, on focus loss, on close and on app pause.
+- A Continue / New game screen at launch; Save and Load in the menu.
+- The save is deleted on game over.
+
+**Cost** (630-structure test base): save 14 ms (32 KB file), load about 45 ms.
+
+**Tests:** `test_save_game` (5 tests).
+- A busy base (drill → belt → inserter → smelter, towers, walls, a building under construction, an excavation, enemies) round-trips with save → load → save giving identical data.
+- The loaded game plays on identically to the original for 20 s.
+- Future formats and unknown buildings are handled.
+- File writing and reading work.
+
+**Web:** checked in headless Chromium.
+- A save survives a page reload, and Continue restores the base.
+- Headless Chromium sends Godot no focus-out when the tab is switched. Phones may also discard hidden tabs without warning.
+- So the web build also saves on the browser's `visibilitychange` (hidden) and `pagehide` events, through `JavaScriptBridge`.
+
+150 tests pass. `tools/screenshot.gd` gained `continue` and `loaded` scenarios.
