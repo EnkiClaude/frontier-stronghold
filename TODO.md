@@ -1,5 +1,15 @@
 # TODO
 
+## Offline work plan (agreed 2026-12-24, owner away a few days)
+Order: enemy variety → Kenney art → tower upgrades → sound. Each finished item is a
+patch/minor release pushed to `main` + `gh-pages`. Open design choices: decide, note
+the reason in an ADR or DEVELOPMENT_LOG, keep going.
+- [ ] Enemy variety: Fast, Regenerator, Boss; mixed assaults; **difficulty setting
+      (Easy / Normal / Hard) chosen when starting a new game**
+- [ ] Kenney CC0 art (Tower Defense / Sci-fi RTS), licence checked on kenney.nl
+- [ ] Tower upgrades (in place, credits + materials)
+- [ ] Sound effects (Kenney CC0) + volume slider
+
 ## Phase 0 — Foundation ✅
 - [x] Project skeleton, docs, ADRs
 - [x] Fixed-tick clock, deterministic RNG, event bus
