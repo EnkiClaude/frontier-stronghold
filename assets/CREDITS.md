@@ -10,9 +10,20 @@ CC0 licence text: https://creativecommons.org/publicdomain/zero/1.0/
 
 ## Sprites & Textures
 
-_No third-party sprite packs yet. The asset hosts (kenney.nl and others)
-are blocked by the development environment's network policy. Kenney packs
-will be added here once access is allowed._
+### RTS Pack: Sci-Fi
+- **Author:** Kenney Vleugels (Kenney, https://kenney.nl)
+- **Source:** https://opengameart.org/content/sci-fi-rts-120-sprites (Kenney's own OpenGameArt upload;
+  kenney.nl refuses automated downloads, so the official OpenGameArt entry was used)
+- **Licence:** CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), checked on the source page and in the pack's `License.txt`
+- **Added:** 2026-12-24
+- **Path:** `assets/sprites/kenney_scifi_rts/`
+- **Used for:**
+  - Buildings: Core, Smelter, Ammo Factory, Storage, Generator, Power Node, Recycler, Pump, Mining Drill (`building_*.png`)
+  - Enemies: Swarmer, Runner, Mender, Armoured Crawler, Behemoth (`enemy_*.png`, tinted in game)
+- **Modified:**
+  - Buildings: no (Structure sprites copied as they are and renamed).
+  - Enemies: yes. Retina unit sprites were cropped to the unit, padded to a square,
+    flipped horizontally (to face west, the way enemies walk) and scaled to 64 px.
 
 ## Effects / Particles
 _(none yet)_
@@ -31,7 +42,8 @@ _(none yet. The game uses Godot's built-in default font.)_
 - **Licence:** CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
 - **Added:** 2026-11-02
 - **Path:** `assets/sprites/selfmade_scifi_placeholders/`
-- **Used for:** all terrain tiles, building art (Core, wall, Chain Gun base and turret, belt, inserter, drill, smelter, ammo factory), enemy sprites (Swarmer, Armoured Crawler) and item icons
+- **Used for:** all terrain tiles, building art (wall, Chain Gun base and turret, belt, inserter) and item icons.
+  The Core, drill, smelter, ammo factory and enemy placeholders were replaced by Kenney art on 2026-12-24; the files stay as the generator's output.
 - **Modified:** No (regenerate with the script after changing it)
 
 | Asset | Path | Origin | Used for | Added |

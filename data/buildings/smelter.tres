@@ -6,7 +6,7 @@
 [ext_resource type="Resource" path="res://data/recipes/copper_plate.tres" id="r_copper_plate"]
 [ext_resource type="Resource" path="res://data/recipes/brick.tres" id="r_brick"]
 [ext_resource type="Resource" path="res://data/recipes/steel.tres" id="r_steel"]
-[ext_resource type="Texture2D" path="res://assets/sprites/selfmade_scifi_placeholders/building_smelter.png" id="3_texture"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kenney_scifi_rts/building_smelter.png" id="3_texture"]
 
 [resource]
 script = ExtResource("1_def")

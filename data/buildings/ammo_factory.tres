@@ -6,7 +6,7 @@
 [ext_resource type="Resource" path="res://data/recipes/rifle_rounds.tres" id="r_rifle_rounds"]
 [ext_resource type="Resource" path="res://data/recipes/fuel_canister.tres" id="r_fuel_canister"]
 [ext_resource type="Resource" path="res://data/recipes/coolant_cell.tres" id="r_coolant_cell"]
-[ext_resource type="Texture2D" path="res://assets/sprites/selfmade_scifi_placeholders/building_ammo_factory.png" id="3_texture"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kenney_scifi_rts/building_ammo_factory.png" id="3_texture"]
 
 [resource]
 script = ExtResource("1_def")

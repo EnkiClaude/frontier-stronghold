@@ -5,6 +5,14 @@ goes up for each development phase and PATCH for fixes and playtest feedback.
 The version is set in `project.godot` (`application/config/version`), and it
 appears in the window title, the HUD and every exported file name.
 
+## Unreleased (branch `claude/offline-work`)
+_Not released yet: the owner merges, versions and publishes._
+- **First real art (Kenney "RTS Pack: Sci-Fi", CC0):**
+  - New sprites for the Core, Smelter, Ammo Factory, Storage, Generator, Power Node, Recycler, Pump and Mining Drill.
+  - All five enemies are Kenney units, tinted by type.
+  - Terrain, walls, belts, inserters and towers keep the self-made art for now.
+  - Credits are in `assets/CREDITS.md`.
+
 ## v0.4.0 — 2026-12-24 (new enemies and difficulty levels)
 Design: `docs/decisions/ADR-011-enemy-variety-and-difficulty.md`.
 - **Three new enemies:**

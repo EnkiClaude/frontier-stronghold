@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="BuildingDef" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/building_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kenney_scifi_rts/building_recycler.png" id="9_kenney"]
 
 [resource]
 script = ExtResource("1_def")
@@ -20,3 +21,4 @@ color = Color(0.32, 0.6, 0.4, 1)
 toolbar_slot = 5
 directional = false
 recycle_time = 0.5
+texture = ExtResource("9_kenney")

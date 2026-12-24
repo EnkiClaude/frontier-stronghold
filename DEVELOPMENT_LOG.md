@@ -489,3 +489,17 @@ The owner is offline for a few days. The agreed plan, in order: enemy variety wi
 **Benchmarks:** this container is slower than the last one. The v0.3.5 code measures 7.85 ms per sim tick here, and v0.4.0 measures 6.96 ms, so regeneration adds no measurable cost.
 
 **Tests:** 159 pass (new: `test_enemy_variety`, 9 tests). `tools/screenshot.gd` gained a `boss` scenario.
+
+## 2026-12-24 — Art pass, part 1 (branch `claude/offline-work`)
+
+New instruction from the owner: work on a branch, keep stretches modest, and leave merging, releases and publishing to the owner. From here on, nothing is versioned or published, and CHANGELOG entries go under "Unreleased".
+
+**Source:** kenney.nl answers 403 to automated clients. That's the site's own refusal, not the proxy, and it isn't worked around. Kenney's packs are also on OpenGameArt from his own account, with the licence field set to CC0, and the pack's `License.txt` says CC0 too. That official upload is used.
+
+**Choices:**
+- *RTS Pack: Sci-Fi* for buildings and enemies. The grey units tint well per enemy type.
+- Its Mars-orange terrain is **not** used. The dark self-made terrain keeps enemies, belts and routes easy to read, and fits the UI theme.
+- The *Tower Defense (top-down)* pack is bright and cartoony overall. Only its neutral grey tower bases and turrets will be used, in the next stretch.
+- Enemy sprites come from the Retina (128 px) units: cropped, padded, flipped to face west, and scaled to 64 px.
+
+**Checks:** `start`, `supply` and `boss` screenshots. 159 tests pass.

@@ -6,7 +6,8 @@ patch/minor release pushed to `main` + `gh-pages`. Open design choices: decide, 
 the reason in an ADR or DEVELOPMENT_LOG, keep going.
 - [x] Enemy variety: Runner, Mender, Behemoth boss; difficulty Easy / Normal / Hard (v0.4.0, ADR-011)
 - [ ] **Playtest:** balance of the new enemies and the three difficulty levels
-- [ ] Kenney CC0 art (Tower Defense / Sci-fi RTS), licence checked on kenney.nl
+- [ ] Kenney CC0 art. Done: buildings + enemies from "RTS Pack: Sci-Fi" (OpenGameArt, Kenney upload).
+      Next: tower bases/turrets from "Tower Defense (top-down)", effects
 - [ ] Tower upgrades (in place, credits + materials)
 - [ ] Sound effects (Kenney CC0) + volume slider
 
