@@ -5,6 +5,21 @@ goes up for each development phase and PATCH for fixes and playtest feedback.
 The version is set in `project.godot` (`application/config/version`), and it
 appears in the window title, the HUD and every exported file name.
 
+## v0.4.0 — 2026-12-24 (new enemies and difficulty levels)
+Design: `docs/decisions/ADR-011-enemy-variety-and-difficulty.md`.
+- **Three new enemies:**
+  - **Runner** (yellow): very fast and fragile. Appears early. Long mazes and slowing towers help.
+  - **Mender** (green): heals 8% of its health per second once it hasn't been hurt for 2 seconds.
+    Burning stops the healing, so the Flamethrower is a good answer.
+  - **Behemoth** (big, red): a boss with huge health and armour that takes 10 Core HP if it gets through.
+    One arrives at the start of every third assault, with an on-screen warning.
+- **Difficulty levels:** Easy, Normal and Hard, chosen when you start a new game.
+  - Easy: fewer and weaker enemies, more credits and rewards.
+  - Hard: 30% more enemies, 35% more health, fewer credits.
+  - The level is shown in the menu and on the game-over screen, and it's kept in saves.
+- **New start screen:** Continue (if there's a save) and the difficulty choice.
+  "New game" in the menu and "Play again" open it too, with a Back button.
+
 ## v0.3.5 — 2026-12-14 (save and load)
 Design: `docs/decisions/ADR-010-save-format.md`.
 - **The game now saves itself.** It saves every minute of play and whenever you leave:

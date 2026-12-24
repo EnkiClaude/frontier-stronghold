@@ -28,6 +28,8 @@ var slow_t := PackedFloat32Array()
 var burn_dps := PackedFloat32Array()
 var burn_t := PackedFloat32Array()
 var stun_t := PackedFloat32Array()
+## Seconds since the enemy last took damage (regeneration, ADR-011).
+var since_hit := PackedFloat32Array()
 
 var _next_uid: int = 1
 
@@ -57,6 +59,7 @@ func spawn(type_index: int, tile: int, grid: WorldGrid, health: float, rng: SimR
 	burn_dps.append(0.0)
 	burn_t.append(0.0)
 	stun_t.append(0.0)
+	since_hit.append(0.0)
 	count += 1
 	return id
 
@@ -82,6 +85,7 @@ func remove_at(i: int) -> void:
 		burn_dps[i] = burn_dps[last]
 		burn_t[i] = burn_t[last]
 		stun_t[i] = stun_t[last]
+		since_hit[i] = since_hit[last]
 	count = last
 	uid.resize(last)
 	type.resize(last)
@@ -100,6 +104,7 @@ func remove_at(i: int) -> void:
 	burn_dps.resize(last)
 	burn_t.resize(last)
 	stun_t.resize(last)
+	since_hit.resize(last)
 
 
 ## Index of the enemy with [param id], or -1. [param hint] is checked first.

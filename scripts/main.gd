@@ -13,6 +13,8 @@ const AUTOSAVE_INTERVAL := 60.0
 static var _pending_load: Dictionary = {}
 ## False until the first scene of this run; the Continue screen shows once.
 static var _booted := false
+## Difficulty for the next new game (start screen choice, ADR-011).
+static var _pending_difficulty: StringName = &"normal"
 
 ## World seed; 0 picks a random seed each run.
 @export var world_seed: int = 0
@@ -65,7 +67,7 @@ func _ready() -> void:
 		save = {}
 		seed_used = world_seed if world_seed != 0 else int(Time.get_unix_time_from_system()) % 1000000
 		var cfg := load(WORLDGEN_CONFIG) as WorldGenConfig
-		sim = GameSim.new(registry, WorldGenerator.generate(cfg, registry, seed_used), seed_used)
+		sim = GameSim.new(registry, WorldGenerator.generate(cfg, registry, seed_used), seed_used, _pending_difficulty)
 	var grid := sim.grid
 	_worldgen_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	clock = SimClock.new(registry.rules.tick_rate)
@@ -135,7 +137,12 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(sim, clock, controller, camera)
-	hud.restart_requested.connect(func() -> void: _restart({}))
+	hud.new_game_requested.connect(func(difficulty_id: StringName) -> void:
+		_pending_difficulty = difficulty_id
+		if save.is_empty() and sim.tick_count == 0 and sim.difficulty.id == difficulty_id:
+			hud.hide_start()  # The untouched world behind the start screen already fits.
+		else:
+			_restart({}))
 	hud.save_requested.connect(func() -> void:
 		var err := save_game()
 		hud.show_message("Game saved" if err == OK else "Could not save (error %d)" % err))
@@ -168,10 +175,9 @@ func _ready() -> void:
 	if not save.is_empty():
 		_set_speed_index(int(view.get("speed", 0)))
 		hud.show_message("Welcome back - game loaded")
-	elif not _booted and SaveGame.exists():
-		var d := SaveGame.read()
-		if not d.is_empty():
-			hud.show_continue(_save_summary(d))
+	elif not _booted:
+		var d := SaveGame.read() if SaveGame.exists() else {}
+		hud.show_start(_save_summary(d) if not d.is_empty() else "")
 	_booted = true
 	_listen_for_page_hide()
 	if not hud.is_continue_open():

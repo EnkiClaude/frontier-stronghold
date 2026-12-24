@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="EnemyDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/enemy_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://assets/sprites/selfmade_scifi_placeholders/enemy_armoured.png" id="2_texture"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"behemoth"
+display_name = "Behemoth"
+hp = 1400.0
+speed = 0.55
+armor = 6.0
+core_damage = 10
+reward = 120
+color = Color(0.95, 0.2, 0.2, 1)
+radius = 0.75
+spawn_weight = 0.0
+unlock_time = 0.0
+boss = true
+texture = ExtResource("2_texture")

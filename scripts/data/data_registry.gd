@@ -9,6 +9,7 @@ extends RefCounted
 const TERRAIN_DIR := "res://data/terrain"
 const BUILDING_DIR := "res://data/buildings"
 const ENEMY_DIR := "res://data/enemies"
+const DIFFICULTY_DIR := "res://data/difficulty"
 const ITEM_DIR := "res://data/items"
 const RULES_PATH := "res://data/rules/default_rules.tres"
 const SPAWNING_PATH := "res://data/rules/default_spawning.tres"
@@ -27,6 +28,9 @@ var item_index_by_id: Dictionary = {}
 ## Enemy definitions; the array index is the enemy type index used by the simulation.
 var enemies: Array[EnemyDef] = []
 var enemies_by_id: Dictionary = {}
+## Difficulty levels sorted by [member DifficultyDef.order] (ADR-011).
+var difficulties: Array[DifficultyDef] = []
+var difficulties_by_id: Dictionary = {}
 var rules: GameRules
 var spawning: SpawnConfig
 ## Validation problems found while loading. Empty when everything is fine.
@@ -39,6 +43,7 @@ static func load_default() -> DataRegistry:
 	reg.load_items(ITEM_DIR)
 	reg.load_buildings(BUILDING_DIR)
 	reg.load_enemies(ENEMY_DIR)
+	reg.load_difficulties(DIFFICULTY_DIR)
 	reg.rules = load(RULES_PATH) as GameRules
 	reg.spawning = load(SPAWNING_PATH) as SpawnConfig
 	if reg.rules == null:
@@ -118,6 +123,26 @@ func load_enemies(dir: String) -> void:
 		else:
 			enemies_by_id[def.id] = def
 			enemies.append(def)
+
+
+func load_difficulties(dir: String) -> void:
+	for res in load_resources_in(dir):
+		var def := res as DifficultyDef
+		if def == null or def.id == &"":
+			errors.append("%s: not a valid DifficultyDef" % res.resource_path)
+		elif difficulties_by_id.has(def.id):
+			errors.append("Duplicate difficulty id '%s'" % def.id)
+		else:
+			difficulties_by_id[def.id] = def
+			difficulties.append(def)
+	difficulties.sort_custom(func(a: DifficultyDef, b: DifficultyDef) -> bool: return a.order < b.order)
+	if not difficulties_by_id.has(&"normal"):
+		errors.append("Missing difficulty 'normal'")
+
+
+## The difficulty with [param id], or Normal.
+func difficulty(id: StringName) -> DifficultyDef:
+	return difficulties_by_id.get(id, difficulties_by_id.get(&"normal"))
 
 
 ## When false, renderers ignore all textures and use the generated fallback

@@ -4,8 +4,8 @@
 Order: enemy variety → Kenney art → tower upgrades → sound. Each finished item is a
 patch/minor release pushed to `main` + `gh-pages`. Open design choices: decide, note
 the reason in an ADR or DEVELOPMENT_LOG, keep going.
-- [ ] Enemy variety: Fast, Regenerator, Boss; mixed assaults; **difficulty setting
-      (Easy / Normal / Hard) chosen when starting a new game**
+- [x] Enemy variety: Runner, Mender, Behemoth boss; difficulty Easy / Normal / Hard (v0.4.0, ADR-011)
+- [ ] **Playtest:** balance of the new enemies and the three difficulty levels
 - [ ] Kenney CC0 art (Tower Defense / Sci-fi RTS), licence checked on kenney.nl
 - [ ] Tower upgrades (in place, credits + materials)
 - [ ] Sound effects (Kenney CC0) + volume slider

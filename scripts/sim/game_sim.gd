@@ -29,6 +29,7 @@ const ERR_MATERIALS := "Not enough materials"
 
 var reg: DataRegistry
 var rules: GameRules
+var difficulty: DifficultyDef
 var grid: WorldGrid
 var path: PathMap
 var enemies := EnemyStore.new()
@@ -81,15 +82,19 @@ var _towers: Array[Building] = []
 var _pending: Array[Building] = []
 
 
-func _init(registry: DataRegistry, world: WorldGrid, seed_value: int) -> void:
+func _init(registry: DataRegistry, world: WorldGrid, seed_value: int, difficulty_id: StringName = &"normal") -> void:
 	reg = registry
 	rules = registry.rules
+	difficulty = registry.difficulty(difficulty_id)
+	if difficulty == null:
+		difficulty = DifficultyDef.new()
+		difficulty.id = &"normal"
 	grid = world
 	tick_rate = rules.tick_rate
 	dt = 1.0 / float(tick_rate)
 	rng = SimRng.new(seed_value)
 	_spawn_rng = rng.fork("spawn")
-	credits = rules.start_credits
+	credits = roundi(rules.start_credits * difficulty.start_credits_mult)
 	core_hp = rules.core_hp
 	occupancy.resize(grid.size())
 	occupancy.fill(0)
@@ -97,6 +102,7 @@ func _init(registry: DataRegistry, world: WorldGrid, seed_value: int) -> void:
 	path.nodes_per_tick = rules.flow_nodes_per_tick
 	spatial = SpatialHash.new(grid.width, grid.height)
 	spawner = SpawnDirector.new(reg.spawning, reg.enemies, rng.fork("spawner"))
+	spawner.count_mult = difficulty.enemy_count_mult
 	infinite_ammo = rules.infinite_ammo
 	belts = BeltNetwork.new(grid)
 	factory = FactorySystem.new(reg, grid, belts, occupancy, buildings)
@@ -170,7 +176,7 @@ func tick(_tick: int = 0) -> void:
 func _spawn_enemy(type_index: int, nest: int, hp_mult: float) -> void:
 	var at := nests[nest]
 	var tile := grid.idx(at.x + _spawn_rng.next_int_range(0, NEST_SIZE.x - 1), at.y + _spawn_rng.next_int_range(0, NEST_SIZE.y - 1))
-	enemies.spawn(type_index, tile, grid, reg.enemies[type_index].hp * hp_mult, _spawn_rng)
+	enemies.spawn(type_index, tile, grid, reg.enemies[type_index].hp * hp_mult * difficulty.enemy_hp_mult, _spawn_rng)
 
 
 var _reached_core := PackedByteArray()
@@ -264,12 +270,14 @@ func _progress_excavation() -> void:
 		structures_version += 1
 
 
-## Ticks status effects: burn damage and effect timers.
+## Ticks status effects: burn damage, effect timers and regeneration.
 func _update_status() -> void:
 	var e := enemies
 	for i in e.count:
+		e.since_hit[i] += dt
 		if e.burn_t[i] > 0.0:
 			e.hp[i] -= e.burn_dps[i] * dt
+			e.since_hit[i] = 0.0  # Burning counts as damage: no regeneration.
 			e.burn_t[i] -= dt
 			if e.burn_t[i] <= 0.0:
 				e.burn_dps[i] = 0.0
@@ -279,6 +287,9 @@ func _update_status() -> void:
 				e.slow[i] = 1.0
 		if e.stun_t[i] > 0.0:
 			e.stun_t[i] -= dt
+		var def := reg.enemies[e.type[i]]
+		if def.regen_rate > 0.0 and e.since_hit[i] >= def.regen_delay and e.hp[i] > 0.0 and e.hp[i] < e.max_hp[i]:
+			e.hp[i] = minf(e.max_hp[i], e.hp[i] + def.regen_rate * e.max_hp[i] * dt)
 
 
 func _fire_towers() -> void:
@@ -373,6 +384,7 @@ func _hit(b: Building, i: int, amount: float) -> void:
 		_:
 			dealt = maxf(amount - armor, amount * 0.2)
 	enemies.hp[i] -= dealt
+	enemies.since_hit[i] = 0.0
 	if enemies.hp[i] <= 0.0:
 		b.kills += 1
 		return
@@ -428,8 +440,9 @@ func _cleanup_enemies() -> void:
 		var def: EnemyDef = reg.enemies[enemies.type[i]]
 		if enemies.hp[i] <= 0.0:
 			kills += 1
-			credits += def.reward
-			credits_earned += def.reward
+			var reward := maxi(1, roundi(def.reward * difficulty.reward_mult))
+			credits += reward
+			credits_earned += reward
 			enemies.remove_at(i)
 		elif i < _reached_core.size() and _reached_core[i] == 1:
 			leaked += 1

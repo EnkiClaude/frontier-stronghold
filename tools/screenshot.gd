@@ -73,6 +73,18 @@ func _initialize() -> void:
 		main = current_scene
 		sim = main.get("sim")
 		cam = main.get("camera")
+	if scenario == "boss":
+		# Skip ahead to the first boss (third assault) behind a maze; centre on it.
+		sim.credits = 100000
+		MazeScenario.build_serpentine(sim, 9, 4, 5)
+		sim.skip_preparation()
+		while sim.spawner.bosses_spawned == 0:
+			sim.tick()
+		MazeScenario.run(sim, seconds)
+		var boss := sim.spawner.boss_type()
+		for i in sim.enemies.count:
+			if sim.enemies.type[i] == boss:
+				cam.position = Vector2(sim.enemies.x[i], sim.enemies.y[i]) * WorldGrid.TILE_PX
 	if scenario == "scale":
 		GameSettings.get_instance().set_option("ui_scale", 1.5)
 	if scenario == "menu":

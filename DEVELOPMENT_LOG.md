@@ -471,3 +471,21 @@ Next priority after the v0.3.4 playtest: bases worth keeping were lost on every 
 - So the web build also saves on the browser's `visibilitychange` (hidden) and `pagehide` events, through `JavaScriptBridge`.
 
 150 tests pass. `tools/screenshot.gd` gained `continue` and `loaded` scenarios.
+
+## 2026-12-24 — v0.4.0: enemy variety and difficulty
+
+The owner is offline for a few days. The agreed plan, in order: enemy variety with a difficulty setting, Kenney art, tower upgrades, then sound. Open design choices get decided and noted here.
+
+**Enemies (ADR-011):**
+- Runner (fast, fragile, from 40 s of waves).
+- Mender: regenerates 8% of max HP per second after 2 s without damage, and burning counts as damage. Appears from 150 s.
+- Behemoth: a boss (1,400 HP, armour 6, 10 Core damage). One spawns at the start of every 3rd assault, alternating nests, and never at random.
+- New placeholders reuse the self-made sprites with new tints, since the art pass comes next.
+
+**Difficulty:** `DifficultyDef` data (HP, count, reward and start-credit multipliers), chosen on a new start screen that also holds Continue. It's stored in saves, and old saves load as Normal.
+
+**Balance check:** the scripted playtests (`test_playtest_bot`, `test_supply_playtest`) still pass on Normal with the new types in the mix. A human playtest is still needed.
+
+**Benchmarks:** this container is slower than the last one. The v0.3.5 code measures 7.85 ms per sim tick here, and v0.4.0 measures 6.96 ms, so regeneration adds no measurable cost.
+
+**Tests:** 159 pass (new: `test_enemy_variety`, 9 tests). `tools/screenshot.gd` gained a `boss` scenario.

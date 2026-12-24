@@ -25,3 +25,6 @@ extends Resource
 @export_group("Scaling")
 ## Enemy HP multiplier added per minute of game time (0.1 = +10%/min).
 @export var hp_growth_per_minute: float = 0.08
+@export_group("Bosses")
+## Every Nth assault starts with one boss enemy (0 = never).
+@export var boss_every: int = 3

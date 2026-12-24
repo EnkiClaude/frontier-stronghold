@@ -24,3 +24,10 @@ extends Resource
 @export var spawn_weight: float = 1.0
 ## Seconds after preparation ends before this type starts appearing.
 @export var unlock_time: float = 0.0
+@export_group("Abilities")
+## Fraction of max HP regenerated per second (0 = none).
+@export var regen_rate: float = 0.0
+## Seconds without taking damage before regeneration starts.
+@export var regen_delay: float = 2.0
+## Boss: never spawns at random; one appears every [member SpawnConfig.boss_every] assaults.
+@export var boss: bool = false

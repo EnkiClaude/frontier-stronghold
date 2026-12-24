@@ -21,10 +21,11 @@ const _BUILDING_SCALARS := ["rotation", "timer", "invested", "placed_tick", "pro
 	"target_uid", "aim_angle"]
 ## Enemy arrays (EnemyStore fields) copied as-is.
 const _ENEMY_FLOATS := ["x", "y", "prev_x", "prev_y", "off_x", "off_y", "hp", "max_hp",
-	"slow", "slow_t", "burn_dps", "burn_t", "stun_t"]
+	"slow", "slow_t", "burn_dps", "burn_t", "stun_t", "since_hit"]
 const _ENEMY_INTS := ["uid", "cell", "next"]
 const _SPAWNER_FIELDS := ["waves_start", "next_assault_at", "next_wave_at", "lull_until",
-	"_wave_number", "_wave_remaining", "_wave_timer", "_assault_number", "_assault_remaining", "_assault_timer"]
+	"_wave_number", "_wave_remaining", "_wave_timer", "_assault_number", "_assault_remaining", "_assault_timer",
+	"bosses_spawned"]
 
 ## Warnings from the last [method from_dict] (unknown ids that were skipped).
 static var warnings: PackedStringArray = []
@@ -87,7 +88,7 @@ static func to_dict(sim: GameSim, seed_value: int = 0, view: Dictionary = {}) ->
 			"tick_count": sim.tick_count, "time": sim.time, "credits": sim.credits, "core_hp": sim.core_hp,
 			"game_over": sim.game_over, "kills": sim.kills, "rounds_fired": sim.rounds_fired, "leaked": sim.leaked,
 			"credits_earned": sim.credits_earned, "infinite_ammo": sim.infinite_ammo,
-			"next_building_id": sim._next_building_id,
+			"next_building_id": sim._next_building_id, "difficulty": String(sim.difficulty.id),
 			"rng": str(sim.rng.get_state()), "spawn_rng": str(sim._spawn_rng.get_state()),
 			"excavations": excavations,
 		},
@@ -121,7 +122,7 @@ static func from_dict(d: Dictionary, reg: DataRegistry) -> GameSim:
 		return null
 	grid.terrain = terrain
 	var s: Dictionary = d["sim"]
-	var sim := GameSim.new(reg, grid, int(d.get("seed", 0)))
+	var sim := GameSim.new(reg, grid, int(d.get("seed", 0)), StringName(s.get("difficulty", "normal")))
 	# Constructor state that the save replaces.
 	sim.core.inv_out.clear()
 
@@ -215,10 +216,10 @@ static func from_dict(d: Dictionary, reg: DataRegistry) -> GameSim:
 	store.count = keep.size()
 	store.type = types
 	for f in _ENEMY_FLOATS:
-		var src: Array = en[f]
+		var src: Array = en.get(f, [])  # Older saves lack newer fields.
 		var arr := PackedFloat32Array()
 		for i in keep:
-			arr.append(float(src[i]))
+			arr.append(float(src[i]) if i < src.size() else 0.0)
 		store.set(f, arr)
 	for f in _ENEMY_INTS:
 		var src: Array = en[f]
@@ -232,7 +233,8 @@ static func from_dict(d: Dictionary, reg: DataRegistry) -> GameSim:
 	var sp: Dictionary = d["spawner"]
 	for f in _SPAWNER_FIELDS:
 		var current: Variant = sim.spawner.get(f)
-		sim.spawner.set(f, int(sp[f]) if current is int else float(sp[f]))
+		var v: Variant = sp.get(f, current)
+		sim.spawner.set(f, int(v) if current is int else float(v))
 	sim.spawner.rng.set_state(str(sp["rng"]).to_int())
 
 	# Supply drones.

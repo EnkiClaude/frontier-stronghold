@@ -24,6 +24,10 @@ var _wave_timer: float = 0.0
 var _assault_number: int = 0
 var _assault_remaining: int = 0
 var _assault_timer: float = 0.0
+## Bosses spawned so far (the HUD warns when this goes up).
+var bosses_spawned: int = 0
+## Difficulty multiplier on wave and assault sizes (ADR-011).
+var count_mult: float = 1.0
 
 
 func _init(config: SpawnConfig, enemy_defs: Array[EnemyDef], random: SimRng) -> void:
@@ -58,7 +62,19 @@ func in_lull(time: float) -> bool:
 
 
 func wave_size(time: float) -> int:
-	return cfg.wave_base_size + int(cfg.wave_growth_per_minute * wave_time(time) / 60.0)
+	return _scaled(cfg.wave_base_size + int(cfg.wave_growth_per_minute * wave_time(time) / 60.0))
+
+
+func _scaled(n: int) -> int:
+	return maxi(1, roundi(n * count_mult))
+
+
+## Index of the first boss enemy type, or -1.
+func boss_type() -> int:
+	for i in enemies.size():
+		if enemies[i].boss:
+			return i
+	return -1
 
 
 ## Advances by [param dt] seconds at game time [param time]. Calls
@@ -70,9 +86,13 @@ func update(time: float, dt: float, nest_count: int, spawn: Callable) -> void:
 	# Assaults have priority; a small wave never starts during one or during a lull.
 	if time >= next_assault_at and _assault_remaining == 0:
 		_assault_number += 1
-		_assault_remaining = cfg.assault_base_size + cfg.assault_size_growth * (_assault_number - 1)
+		_assault_remaining = _scaled(cfg.assault_base_size + cfg.assault_size_growth * (_assault_number - 1))
 		_assault_timer = 0.0
 		next_assault_at += cfg.assault_interval
+		var boss := boss_type()
+		if boss >= 0 and cfg.boss_every > 0 and _assault_number % cfg.boss_every == 0 and nest_count > 0:
+			spawn.call(boss, bosses_spawned % nest_count, hp_mult)
+			bosses_spawned += 1
 	if _assault_remaining > 0:
 		_assault_timer -= dt
 		if _assault_timer <= 0.0:
@@ -119,12 +139,12 @@ func pick_type(time: float) -> int:
 	var wt := wave_time(time)
 	var total := 0.0
 	for def in enemies:
-		if wt >= def.unlock_time:
+		if wt >= def.unlock_time and def.spawn_weight > 0.0 and not def.boss:
 			total += def.spawn_weight
 	var roll := rng.next_float() * total
 	for i in enemies.size():
 		var def := enemies[i]
-		if wt < def.unlock_time:
+		if wt < def.unlock_time or def.spawn_weight <= 0.0 or def.boss:
 			continue
 		roll -= def.spawn_weight
 		if roll <= 0.0:

@@ -10,12 +10,12 @@ extends CanvasLayer
 ## - centre: toasts, menu and the game-over screen
 ## Phones get a compact variant of the same pieces (see [method _build_touch]).
 
-signal restart_requested
 signal quit_requested
 ## Save/load (ADR-010): Main owns the files.
 signal save_requested
 signal load_requested
 signal continue_requested
+signal new_game_requested(difficulty_id: StringName)
 ## Main owns the clock speed index.
 signal pause_toggled
 signal speed_cycled
@@ -102,6 +102,9 @@ var _save_note: Label
 var _load_btn: Button
 var _continue: PanelContainer
 var _continue_label: Label
+var _continue_box: VBoxContainer
+var _start_back: Button
+var _bosses_seen := -1
 
 ## produced-item snapshots, one per game second, for per-minute rates.
 var _history: Array[PackedInt32Array] = []
@@ -114,6 +117,7 @@ func setup(game: GameSim, sim_clock: SimClock, ctrl: BuildController, cam: Camer
 	clock = sim_clock
 	controller = ctrl
 	camera = cam
+	_bosses_seen = sim.spawner.bosses_spawned
 	_icons = BuildingIcons.new()
 	_icons.sim = sim
 	add_child(_icons)
@@ -163,8 +167,13 @@ func _process(delta: float) -> void:
 		if _res_body.visible and _res_panel.visible:
 			_resources.text = _resources_text()
 		_refresh_tools()
+	if sim.spawner.bosses_spawned > _bosses_seen:
+		_bosses_seen = sim.spawner.bosses_spawned
+		var boss := sim.spawner.boss_type()
+		show_message("Warning: a %s is coming!" % sim.reg.enemies[boss].display_name)
+		_toast_label.add_theme_color_override("font_color", UiTheme.BAD.lerp(Color.WHITE, 0.4))
 	if sim.game_over and not _game_over.visible:
-		_game_over_label.text = "Survived %s  ·  %d kills  ·  %d assaults" % [_clock_text(sim.time), sim.kills, sim.spawner.assault_number()]
+		_game_over_label.text = "%s  ·  survived %s  ·  %d kills  ·  %d assaults" % [sim.difficulty.display_name, _clock_text(sim.time), sim.kills, sim.spawner.assault_number()]
 		_game_over.visible = true
 		_game_over.modulate.a = 0.0
 		create_tween().tween_property(_game_over, "modulate:a", 1.0, 0.5)
@@ -1086,7 +1095,7 @@ func _build_overlays(root: Control) -> void:
 	var restart := _accent_button("Play again")
 	restart.custom_minimum_size = Vector2(180, 42)
 	restart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	restart.pressed.connect(func() -> void: restart_requested.emit())
+	restart.pressed.connect(func() -> void: show_start("", true))
 	go_box.add_child(restart)
 	_game_over.add_child(go_box)
 	_game_over.visible = false
@@ -1235,13 +1244,26 @@ func set_save_info(text: String, can_load: bool) -> void:
 	_load_btn.disabled = not can_load
 
 
-## Start screen when a save exists: Continue or New game. The game stays
-## paused until the player picks one.
-func show_continue(summary: String) -> void:
+## Start screen (ADR-011): Continue (when [param summary] isn't empty) and a
+## difficulty choice for a new game. [param can_close] adds a Back button
+## (opened from the menu or after game over). The game is paused meanwhile.
+func show_start(summary: String, can_close: bool = false) -> void:
 	_continue_label.text = summary
+	_continue_box.visible = summary != ""
+	_start_back.visible = can_close
+	if _menu.visible:
+		_menu.visible = false
 	_continue.visible = true
+	_continue.move_to_front()
 	_menu_backdrop.visible = true
 	clock.paused = true
+
+
+## Closes the start screen and resumes play.
+func hide_start() -> void:
+	_continue.visible = false
+	_menu_backdrop.visible = false
+	clock.paused = _paused_before_menu if _start_back.visible else false
 
 
 func is_continue_open() -> bool:
@@ -1255,37 +1277,74 @@ func _build_continue(root: Control) -> void:
 	_continue.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_continue.grow_vertical = Control.GROW_DIRECTION_BOTH
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	box.custom_minimum_size = Vector2(360, 0)
+	box.add_theme_constant_override("separation", 12)
+	box.custom_minimum_size = Vector2(520, 0)
 	var title := _label(28)
 	title.text = "FRONTIER STRONGHOLD"
 	title.add_theme_color_override("font_color", Color.WHITE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
+	_continue_box = VBoxContainer.new()
+	_continue_box.add_theme_constant_override("separation", 10)
 	_continue_label = _label(15)
 	_continue_label.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	_continue_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_continue_label)
+	_continue_box.add_child(_continue_label)
 	var cont := _accent_button("Continue")
-	cont.custom_minimum_size = Vector2(220, 46)
+	cont.custom_minimum_size = Vector2(240, 46)
 	cont.add_theme_font_size_override("font_size", 17)
 	cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cont.pressed.connect(func() -> void: continue_requested.emit())
-	box.add_child(cont)
-	var fresh := _menu_button("New game")
-	fresh.custom_minimum_size = Vector2(220, 40)
-	fresh.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	fresh.pressed.connect(func() -> void:
-		_continue.visible = false
-		_menu_backdrop.visible = false
-		clock.paused = false)
-	box.add_child(fresh)
+	_continue_box.add_child(cont)
+	_continue_box.add_child(HSeparator.new())
+	box.add_child(_continue_box)
+	var heading := _label(12)
+	heading.text = "NEW GAME  ·  CHOOSE DIFFICULTY"
+	heading.add_theme_color_override("font_color", ACCENT)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(heading)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	for def: DifficultyDef in sim.reg.difficulties:
+		var card := Button.new()
+		card.focus_mode = Control.FOCUS_NONE
+		card.custom_minimum_size = Vector2(0, 96)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.tooltip_text = def.description
+		var inner := VBoxContainer.new()
+		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
+		inner.offset_left = 8
+		inner.offset_right = -8
+		inner.offset_top = 8
+		inner.offset_bottom = -6
+		inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var name_label := _label(17)
+		name_label.text = def.display_name
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.add_theme_color_override("font_color", UiTheme.GOOD if def.order == 0 \
+			else (UiTheme.BAD if def.order >= 2 else Color.WHITE))
+		inner.add_child(name_label)
+		var desc := _label(12)
+		desc.text = def.description
+		desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
+		inner.add_child(desc)
+		card.add_child(inner)
+		card.pressed.connect(func() -> void: new_game_requested.emit(def.id))
+		row.add_child(card)
+	box.add_child(row)
 	var note := _label(12)
-	note.text = "Starting a new game replaces the saved one after a minute of play."
+	note.text = "A new game replaces the saved one after a minute of play."
 	note.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(note)
+	_start_back = _menu_button("Back")
+	_start_back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_start_back.custom_minimum_size = Vector2(160, 36)
+	_start_back.pressed.connect(hide_start)
+	box.add_child(_start_back)
 	_continue.add_child(box)
 	_continue.visible = false
 	root.add_child(_continue)
@@ -1344,7 +1403,7 @@ func _build_menu(root: Control) -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	var version := _label(12)
-	version.text = "Frontier Stronghold  v%s" % ProjectSettings.get_setting("application/config/version", "dev")
+	version.text = "Frontier Stronghold  v%s  ·  %s" % [ProjectSettings.get_setting("application/config/version", "dev"), sim.difficulty.display_name]
 	version.add_theme_color_override("font_color", UiTheme.TEXT_DIM)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(version)
@@ -1368,7 +1427,7 @@ func _build_menu(root: Control) -> void:
 	box.add_child(_save_note)
 	var actions := HBoxContainer.new()
 	actions.add_theme_constant_override("separation", 6)
-	for spec in [["New game", func() -> void: restart_requested.emit()],
+	for spec in [["New game", func() -> void: show_start("", true)],
 			["Credits", func() -> void:
 				_credits.visible = true
 				_credits.move_to_front()],
