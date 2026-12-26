@@ -10,7 +10,9 @@ _Not released yet: the owner merges, versions and publishes._
 - **First real art (Kenney "RTS Pack: Sci-Fi", CC0):**
   - New sprites for the Core, Smelter, Ammo Factory, Storage, Generator, Power Node, Recycler, Pump and Mining Drill.
   - All five enemies are Kenney units, tinted by type.
-  - Terrain, walls, belts, inserters and towers keep the self-made art for now.
+  - Chain Gun, Sniper Rifle, Flamethrower and Icy Blast use Kenney "Tower Defense (top-down)" bases and turrets (CC0).
+    Each base is tinted with the tower's colour.
+  - Terrain, walls, belts, inserters, the Tesla Coil and the Lightning Tower keep the self-made art for now.
   - Credits are in `assets/CREDITS.md`.
 
 ## v0.4.0 — 2026-12-24 (new enemies and difficulty levels)

@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/data/building_def.gd" id="1_def"]
 [ext_resource type="Resource" path="res://data/towers/flamethrower.tres" id="2_tower"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kenney_tower_defense/tower_flamethrower_base.png" id="9_base"]
+[ext_resource type="Texture2D" path="res://assets/sprites/kenney_tower_defense/tower_flamethrower_turret.png" id="9_turret"]
 
 [resource]
 script = ExtResource("1_def")
@@ -21,3 +23,5 @@ color = Color(0.88, 0.36, 0.16, 1)
 toolbar_slot = 4
 directional = false
 tower = ExtResource("2_tower")
+texture = ExtResource("9_base")
+turret_texture = ExtResource("9_turret")

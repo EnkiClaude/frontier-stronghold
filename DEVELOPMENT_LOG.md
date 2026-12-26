@@ -503,3 +503,14 @@ New instruction from the owner: work on a branch, keep stretches modest, and lea
 - Enemy sprites come from the Retina (128 px) units: cropped, padded, flipped to face west, and scaled to 64 px.
 
 **Checks:** `start`, `supply` and `boss` screenshots. 159 tests pass.
+
+## 2026-12-26 — Art pass, part 2: towers (branch `claude/offline-work`)
+
+Tower bases and turrets for the Chain Gun, Sniper Rifle, Flamethrower and Icy Blast come from Kenney's *Tower Defense (top-down)* (OpenGameArt, Kenney's upload, CC0).
+
+- Retina tiles are used: 128 px fits a 2×2 tower at 64 px per tile.
+- Turrets are rotated to face +x and shrunk to 75%, so the base stays visible.
+- The neutral grey bases are blended about 40% towards each tower's colour. A plain multiply was tried first and looked muddy.
+- The Tesla Coil and the Lightning Tower keep their code-drawn look. The pack has no electric towers, and they don't aim a barrel.
+
+**Checks:** `arsenal` screenshot (all six towers) and `empty` screenshot. An empty tower still gets the red wash and ammo badge; low ammo shows as a short bar. Tests pass.

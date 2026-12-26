@@ -7,7 +7,8 @@ the reason in an ADR or DEVELOPMENT_LOG, keep going.
 - [x] Enemy variety: Runner, Mender, Behemoth boss; difficulty Easy / Normal / Hard (v0.4.0, ADR-011)
 - [ ] **Playtest:** balance of the new enemies and the three difficulty levels
 - [ ] Kenney CC0 art. Done: buildings + enemies from "RTS Pack: Sci-Fi" (OpenGameArt, Kenney upload).
-      Next: tower bases/turrets from "Tower Defense (top-down)", effects
+      Done: tower bases/turrets for 4 towers from "Tower Defense (top-down)".
+      Left (optional): Tesla/Lightning art, walls/belts, effects (Particle Pack, if on OpenGameArt)
 - [ ] Tower upgrades (in place, credits + materials)
 - [ ] Sound effects (Kenney CC0) + volume slider
 

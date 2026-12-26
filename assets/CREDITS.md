@@ -25,6 +25,17 @@ CC0 licence text: https://creativecommons.org/publicdomain/zero/1.0/
   - Enemies: yes. Retina unit sprites were cropped to the unit, padded to a square,
     flipped horizontally (to face west, the way enemies walk) and scaled to 64 px.
 
+### Tower Defense (top-down)
+- **Author:** Kenney Vleugels (Kenney, https://kenney.nl)
+- **Source:** https://opengameart.org/content/tower-defense-300-tilessprites (Kenney's own OpenGameArt upload)
+- **Licence:** CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/), checked on the source page and in the pack's `License.txt`
+- **Added:** 2026-12-26
+- **Path:** `assets/sprites/kenney_tower_defense/`
+- **Used for:** tower bases and turrets of the Chain Gun, Sniper Rifle, Flamethrower and Icy Blast (`tower_*_base.png`, `tower_*_turret.png`)
+- **Modified:** yes, from the Retina (128 px) tiles 180–183 (bases) and 203, 204, 206, 227 (turrets).
+  - Bases are blended about 40% towards each tower's colour.
+  - Turrets are rotated 90° to face +x and scaled to 75% on a 128 px canvas.
+
 ## Effects / Particles
 _(none yet)_
 
@@ -42,7 +53,7 @@ _(none yet. The game uses Godot's built-in default font.)_
 - **Licence:** CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
 - **Added:** 2026-11-02
 - **Path:** `assets/sprites/selfmade_scifi_placeholders/`
-- **Used for:** all terrain tiles, building art (wall, Chain Gun base and turret, belt, inserter) and item icons.
+- **Used for:** all terrain tiles, building art (wall, belt, inserter) and item icons.
   The Core, drill, smelter, ammo factory and enemy placeholders were replaced by Kenney art on 2026-12-24; the files stay as the generator's output.
 - **Modified:** No (regenerate with the script after changing it)
 
